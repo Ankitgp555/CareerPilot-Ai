@@ -1,22 +1,33 @@
-import Sidebar from "@/components/dashboard/sidebar";
-import Navbar from "@/components/dashboard/navbar";
+import type { ReactNode } from "react";
 
-export default function DashboardLayout({
+import { connectDB } from "@/lib/db/mongoose";
+import { getCurrentUserFromCookies } from "@/lib/auth/get-current-user-server";
+
+import User from "@/models/User";
+
+import DashboardShell from "@/components/dashboard/dashboard-shell";
+
+export default async function DashboardLayout({
   children,
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
+  await connectDB();
+
+  const userId = await getCurrentUserFromCookies();
+
+  const user = await User.findById(userId)
+    .select("name email")
+    .lean();
+
   return (
-    <div className="flex min-h-screen bg-gray-100">
-      <Sidebar />
-
-      <div className="flex flex-1 flex-col">
-        <Navbar />
-
-        <main className="flex-1 p-6">
-          {children}
-        </main>
-      </div>
-    </div>
+    <DashboardShell
+      user={{
+        name: user?.name ?? "",
+        email: user?.email ?? "",
+      }}
+    >
+      {children}
+    </DashboardShell>
   );
 }
